@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import { nations, visions, weapons } from "./catalog";
+import { apiUrl } from "./api-url";
 
 const empty = { name: "", title: "", rarity: 4, vision: 0, weaponType: 0, nation: 8, imageUrl: "", description: "", lore: "" };
 
 async function writeCharacter(method, path, token, body) {
   const headers = { Authorization: "Bearer " + token };
   if (body) headers["Content-Type"] = "application/json";
-  const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+  const response = await fetch(apiUrl(path), { method, headers, body: body && JSON.stringify(body) });
   const data = await response.json().catch(() => null);
   if (response.ok) return data;
   const failures = Array.isArray(data) ? data.map(failure => failure.errorMessage) : Object.values(data?.errors ?? {}).flat();

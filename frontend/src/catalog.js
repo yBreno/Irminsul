@@ -1,3 +1,5 @@
+import { apiUrl } from "./api-url.js";
+
 // Os índices correspondem aos valores serializados pelo Irminsul.Domain.
 export const visions = ["Anemo", "Geo", "Electro", "Dendro", "Hydro", "Pyro", "Cryo", "Sem elemento"];
 export const nations = ["Mondstadt", "Liyue", "Inazuma", "Sumeru", "Fontaine", "Natlan", "Snezhnaya", "Nod-Krai", "Não informada"];
@@ -53,7 +55,7 @@ function readCharacter(record) {
 async function request(path, signal) {
   let response;
   try {
-    response = await fetch(path, { signal, headers: { Accept: "application/json" } });
+    response = await fetch(apiUrl(path), { signal, headers: { Accept: "application/json" } });
   } catch (error) {
     if (signal?.aborted || error?.name === "AbortError") throw error;
     throw new Error("Não foi possível conectar à API do IRMINSUL.", { cause: error });

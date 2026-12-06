@@ -21,6 +21,10 @@ Abra [o catálogo local](http://localhost:5224). A carga inclui os 126 personage
 
 O arquivo `backend/Irminsul.Api/Seed/characters.json` contém os campos usados pela V1, com título e descrição em português quando disponíveis. Nomes seguem o cadastro original. A carga pode ser repetida e mantém os registros já existentes. Retratos ausentes na fonte usam a indicação de retrato indisponível.
 
+### Frontend hospedado separadamente
+
+Defina `VITE_API_ORIGIN` com a origem HTTPS pública da API e execute `npm --prefix frontend run build:static`. Publique `frontend/dist` e configure CORS no App Service para permitir a origem HTTPS exata do frontend. O endereço da API faz parte do build e deve ser atualizado por um novo build quando mudar. A chave administrativa fica fora das variáveis `VITE_*`, que são públicas no navegador.
+
 ### Administração
 
 O link **Administração** no rodapé abre a importação e o cadastro manual. A ficha individual oferece edição e exclusão. Por padrão, a API rejeita operações de escrita. Para ativá-las, configure `CatalogAdmin__Token` no processo da API com um segredo aleatório de pelo menos 32 caracteres. Guarde-o fora do repositório e use HTTPS quando a aplicação for acessada pela rede. O painel pede a chave em um campo de senha e o navegador a envia somente nas requisições de escrita.

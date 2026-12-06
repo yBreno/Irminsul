@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:static": "vite build --outDir dist",
     "test": "node --test src/catalog.test.js"
   },
   "dependencies": {
