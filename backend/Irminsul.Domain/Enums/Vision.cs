@@ -9,6 +9,7 @@
         Dendro,
         Hydro,
         Pyro,
-        Cryo
+        Cryo,
+        None
     }
 }

@@ -7,16 +7,16 @@ namespace Irminsul.Application.DTos.External
     //Nomes que vem da API Externa
     public record GenshinCharacterDto(
         string name,
-        string title,
+        string? title,
         int rarity,
         string elementText,
         string weaponText,
-        string region,
-        string imageUrl,
-        string description
+        string? region,
+        string description,
+        GenshinCharacterImagesDto? images
     );
 
     public record GenshinCharacterImagesDto(
-         string hoyowiki_icon
+         string? hoyowiki_icon
     );
 }

@@ -10,6 +10,8 @@
         Sumeru,
         Fontaine,
         Natlan,
-        Snezhnaya
+        Snezhnaya,
+        NodKrai,
+        Unknown
     }
 }

@@ -230,7 +230,7 @@ public class CharacterServiceTests
         Assert.Equal(Nation.Liyue, result.Nation);
         Assert.Equal("https://example.com/hutao.png", result.ImageUrl);
         Assert.Equal("Uma personagem de teste.", result.Description);
-        Assert.Null(result.Lore);
+        Assert.Equal(string.Empty, result.Lore);
     }
 
     [Fact]

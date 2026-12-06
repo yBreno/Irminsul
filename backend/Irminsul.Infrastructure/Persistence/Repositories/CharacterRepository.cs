@@ -3,6 +3,7 @@ using Irminsul.Infrastructure.Persistence.Context;
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Irminsul.Application.Interfaces;
 using System.Runtime.CompilerServices;
 
@@ -31,7 +32,7 @@ namespace Irminsul.Infrastructure.Persistence.Repositories
         public async Task<Character> AddAsync(Character character)
         {
             _context.Characters.Add(character);
-            await _context.SaveChangesAsync();
+            await SaveCharacterAsync();
             return character;
         }
 
@@ -43,7 +44,7 @@ namespace Irminsul.Infrastructure.Persistence.Repositories
                 throw new Exception("Personagem não encontrado.");
             }
             existingCharacter.Update(character.Name, character.Title, character.Rarity, character.Vision, character.WeaponType, character.Nation, character.ImageUrl, character.Description, character.Lore);
-            await _context.SaveChangesAsync();
+            await SaveCharacterAsync();
             return existingCharacter;
         }
 
@@ -60,6 +61,19 @@ namespace Irminsul.Infrastructure.Persistence.Repositories
         public async Task<Character?> GetByNameAsync(string name)
         {
             return await _context.Characters.FirstOrDefaultAsync(c => c.Name == name);
+        }
+
+        private async Task SaveCharacterAsync()
+        {
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql &&
+                                               sql.Message.Contains("IX_Characters_Name", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new CharacterAlreadyExistsException();
+            }
         }
     }
 }

@@ -1,42 +1,34 @@
-﻿using Irminsul.Application.DTos.External;
+using System.Net;
+using System.Text.Json;
+using Irminsul.Application.DTos.External;
+using Irminsul.Application.Exceptions;
 using Irminsul.Application.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Net.Http.Json;
-using System.Text;
 
 namespace Irminsul.Infrastructure.External;
 
-public class GenshinApiClient : IGenshinApiClient
+public class GenshinApiClient(HttpClient httpClient) : IGenshinApiClient
 {
-    private readonly HttpClient _httpClient;
-
-    public GenshinApiClient(HttpClient httpClient)
+    public async Task<GenshinCharacterDto?> GetCharacterAsync(string name)
     {
-        _httpClient = httpClient;
+        try
+        {
+            var query = Uri.EscapeDataString(name.Trim());
+            using var response = await httpClient.GetAsync($"api/v5/characters?query={query}");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+            var json = await response.Content.ReadAsStringAsync();
+            // genshin-db returns HTTP 200 with an empty body when no name matches.
+            return string.IsNullOrWhiteSpace(json)
+                ? null
+                : JsonSerializer.Deserialize<GenshinCharacterDto>(json, JsonSerializerOptions.Web);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            throw new ExternalCatalogException(ex);
+        }
     }
-
-        public async Task<GenshinCharacterDto?> GetCharacterAsync(string name)
-    {
-        var response = await _httpClient.GetAsync(
-            $"api/v5/characters?query={name}");
-
-        response.EnsureSuccessStatusCode();
-
-        var character = await response.Content
-            .ReadFromJsonAsync<GenshinCharacterDto>();
-
-        return character;
-    }
-
-    public async Task<GenshinCharacterImagesDto?> GetCharacterImagesAsync(string name)
-    {
-        var response = await _httpClient.GetAsync(
-            $"api/v5/characters?query={name}");
-        response.EnsureSuccessStatusCode();
-        var characterImages = await response.Content
-            .ReadFromJsonAsync<GenshinCharacterImagesDto>();
-        return characterImages;
-    }
-
 }

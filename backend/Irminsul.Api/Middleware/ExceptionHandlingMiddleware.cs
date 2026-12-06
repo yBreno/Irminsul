@@ -36,6 +36,16 @@ public class ExceptionHandlingMiddleware
                 message = ex.Message
             });
         }
+        catch (UnsupportedCharacterException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+            await context.Response.WriteAsJsonAsync(new { message = ex.Message });
+        }
+        catch (ExternalCatalogException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status502BadGateway;
+            await context.Response.WriteAsJsonAsync(new { message = ex.Message });
+        }
         catch (GenericException)
         {
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;

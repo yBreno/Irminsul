@@ -1,6 +1,39 @@
-# IRMINSUL — Backend
+# IRMINSUL
 
-Backend do IRMINSUL: uma API REST em .NET responsável por centralizar, validar, persistir e expor dados de personagens de Genshin Impact, incluindo integração com uma API externa.
+Catálogo de personagens de Genshin Impact, com frontend em React e Tailwind CSS e API REST em .NET. A V1 inclui busca por nome, filtros por elemento, região e raridade, ordenação, visualização em grade ou lista e ficha com descrição e lore quando disponível.
+
+A identidade visual vem do [conceito criado para o portfólio](https://github.com/yBreno/Portfolio/blob/ffdf3ad1a1bb678d69576c1ffb86e1aafa79d2ab/src/assets/projects/irminsul.webp).
+
+## Executar a V1
+
+Use Node.js 22.12 ou posterior, o SDK .NET 10, SQL Server e o CLI `dotnet ef` 10. Execute a partir da raiz do repositório. Exemplo em PowerShell com SQL Server LocalDB:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = 'Server=(localdb)\MSSQLLocalDB;Database=IrminsulDb;Integrated Security=true;TrustServerCertificate=true'
+dotnet ef database update --project backend/Irminsul.Infrastructure --startup-project backend/Irminsul.Api
+dotnet run --project backend/Irminsul.Api -- --seed-catalog
+npm --prefix frontend ci
+npm --prefix frontend run build
+dotnet run --project backend/Irminsul.Api --launch-profile http
+```
+
+Abra [o catálogo local](http://localhost:5224). A carga inclui os 126 personagens do [pacote genshin-db 5.2.15 da THEBowJA](https://www.npmjs.com/package/genshin-db/v/5.2.15). A lista corresponde aos arquivos de personagens do [commit 8e5badd do repositório de origem](https://github.com/theBowja/genshin-db/tree/8e5badd60b5d894284ccc927a56c9683529d2592). Inclui Mitya e Valeriy, que ainda não constavam na listagem da API externa na data da carga.
+
+O arquivo `backend/Irminsul.Api/Seed/characters.json` contém os campos usados pela V1, com título e descrição em português quando disponíveis. Nomes seguem o cadastro original. A carga pode ser repetida e mantém os registros já existentes. Retratos ausentes na fonte usam a indicação de retrato indisponível.
+
+### Administração
+
+O link **Administração** no rodapé abre a importação e o cadastro manual. A ficha individual oferece edição e exclusão. Por padrão, a API rejeita operações de escrita. Para ativá-las, configure `CatalogAdmin__Token` no processo da API com um segredo aleatório de pelo menos 32 caracteres. Guarde-o fora do repositório e use HTTPS quando a aplicação for acessada pela rede. O painel pede a chave em um campo de senha e o navegador a envia somente nas requisições de escrita.
+
+Exemplo de importação pela API, com a mesma chave de administração configurada na instância:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://localhost:5224/characters/import/Nahida' -Headers @{ Authorization = "Bearer $env:CatalogAdmin__Token" }
+```
+
+Em desenvolvimento, com a API em execução, use `npm --prefix frontend run dev`. O Vite encaminha as leituras do catálogo para `http://localhost:5224`. Use a variável de ambiente `IRMINSUL_API` para apontar o proxy para outra URL.
+
+Execute `npm --prefix frontend test` e `dotnet test backend/Irminsul.Tests` para verificar as duas camadas. Para gerar um pacote de implantação, execute o build do frontend antes de `dotnet publish backend/Irminsul.Api -c Release`. O build gera o frontend em `backend/Irminsul.Api/wwwroot` e o ASP.NET serve o catálogo e a API na mesma origem. Em produção, aplique as migrations, execute `dotnet Irminsul.Api.dll --seed-catalog` no pacote e hospede atrás de HTTPS.
 
 ## Sobre o projeto
 
@@ -158,6 +191,7 @@ Esse controle impede inconsistência quando o mesmo personagem é importado/cada
 | GET | `/characters` | Lista personagens persistidos. |
 | GET | `/characters/{id}` | Retorna um personagem por identificador. |
 | POST | `/characters` | Cria um novo personagem. |
+| POST | `/` | Alias legado para criação. |
 | PUT | `/characters/{id}` | Atualiza um personagem existente. |
 | DELETE | `/characters/{id}` | Remove um personagem. |
 | POST | `/characters/import/{name}` | Importa personagem da API externa e persiste localmente. |
@@ -210,6 +244,8 @@ Ele centraliza o mapeamento de exceções para respostas HTTP padronizadas, evit
 |---|---:|---|
 | `CharacterNotFoundException` | 404 | Personagem não encontrado. |
 | `CharacterAlreadyExistsException` | 409 | Já existe personagem com os mesmos critérios de unicidade. |
+| Registro incompatível com a V1 | 422 | O personagem externo possui valores que o catálogo ainda não representa. |
+| Fonte externa indisponível | 502 | A API de origem falhou ou respondeu com dados ilegíveis. |
 | Erro inesperado | 500 | Falha interna não prevista, sem expor detalhes sensíveis. |
 
 ## Testes
@@ -299,10 +335,16 @@ dotnet run --project Irminsul.Api
 
 ```json
 {
-  "id": 1,
+  "id": "fad76be1-a122-47c1-9bd4-f5efe251b708",
   "name": "Diluc",
-  "weapon": "Claymore",
-  "element": "Pyro"
+  "title": "The Dark Side of Dawn",
+  "rarity": 5,
+  "vision": 5,
+  "weaponType": 1,
+  "nation": 0,
+  "imageUrl": "",
+  "description": "Personagem de Mondstadt.",
+  "lore": ""
 }
 ```
 
@@ -346,6 +388,8 @@ dotnet run --project Irminsul.Api
 
 ### V1 (implementado)
 
+- catálogo responsivo com lista e ficha conectadas à API própria;
+- busca, ordenação e filtros no frontend sobre os registros já importados;
 - API REST para gerenciamento de personagens;
 - integração com API externa para importação;
 - persistência em SQL Server;

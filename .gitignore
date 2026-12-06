@@ -13,6 +13,7 @@
 
 # Node (futuro)
 node_modules/
+backend/Irminsul.Api/wwwroot/
 
 # Logs
 *.log

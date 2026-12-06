@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Irminsul.Api.Extensions;
 using Irminsul.Application.DTos.Characters;
 using Irminsul.Application.Exceptions;
 using Irminsul.Application.Interfaces;
@@ -21,7 +22,6 @@ namespace Irminsul.Api.Controllers
         private readonly CharacterService _characterService;
         private readonly IValidator<CreateCharacterDto> _validator;
         private readonly IValidator<UpdateCharacterDto> _updateValidator;
-        private readonly IGenshinApiClient _genshinApiClient;
 
 
 
@@ -56,7 +56,9 @@ namespace Irminsul.Api.Controllers
             return Ok(characters);
         }
 
-        [HttpPost]
+        [HttpPost("")]
+        [HttpPost("characters")]
+        [CatalogAdmin]
         public async Task<IActionResult> CreateCharacter(CreateCharacterDto character)
         {
             var validationResult = await _validator.ValidateAsync(character);
@@ -71,6 +73,7 @@ namespace Irminsul.Api.Controllers
         }
 
         [HttpPut("characters/{id}")]
+        [CatalogAdmin]
         public async Task<IActionResult> UpdateCharacter(Guid id, UpdateCharacterDto character)
         {
             var validationResult = await _updateValidator.ValidateAsync(character);
@@ -85,6 +88,7 @@ namespace Irminsul.Api.Controllers
         }
 
         [HttpDelete("characters/{id}")]
+        [CatalogAdmin]
         public async Task<IActionResult> DeleteCharacter(Guid id)
         {
             var deletedCharacter = await _characterService.DeleteCharacterAsync(id);
@@ -93,6 +97,7 @@ namespace Irminsul.Api.Controllers
         }
 
         [HttpPost("characters/import/{name}")]
+        [CatalogAdmin]
         public async Task<IActionResult> ImportCharacter(string name)
         {
             var character = await _characterService

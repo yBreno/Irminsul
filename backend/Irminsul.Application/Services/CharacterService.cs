@@ -39,7 +39,7 @@ namespace Irminsul.Application.Services
 
         public async Task<Character> CreateCharacterAsync(CreateCharacterDto dto)
         {
-            var character = new Character(dto.name, dto.title, dto.rarity, dto.vision, dto.weaponType, dto.nation, dto.imageUrl, dto.description, dto.lore);
+            var character = new Character(dto.name, dto.title, dto.rarity, dto.vision, dto.weaponType, dto.nation, dto.imageUrl, dto.description, dto.lore ?? string.Empty);
             
             return await _characterRepository.AddAsync(character);
         }
@@ -51,7 +51,7 @@ namespace Irminsul.Application.Services
             {
                 throw new CharacterNotFoundException();
             }
-            existingCharacter.Update(dto.name, dto.title, dto.rarity, dto.vision, dto.weaponType, dto.nation, dto.imageUrl, dto.description, dto.lore);
+            existingCharacter.Update(dto.name, dto.title, dto.rarity, dto.vision, dto.weaponType, dto.nation, dto.imageUrl, dto.description, dto.lore ?? string.Empty);
             return await _characterRepository.UpdateAsync(existingCharacter);
         }
 
@@ -68,34 +68,63 @@ namespace Irminsul.Application.Services
         public async Task<Character> GetCharacterFromExternalApiAsync(string name)
         {
             var characterDto = await _genshinApiClient.GetCharacterAsync(name);
-            var characterImagesDto = await _genshinApiClient.GetCharacterImagesAsync(name);
-
 
             if (characterDto == null)
             {
                 throw new CharacterNotFoundException();
             }
 
-            var character = new Character(
+            return ConvertExternalCharacter(characterDto);
+        }
+
+        public static Character ConvertExternalCharacter(DTos.External.GenshinCharacterDto characterDto)
+        {
+            var rarity = (CharacterRarity)characterDto.rarity;
+            if (string.IsNullOrWhiteSpace(characterDto.name) || characterDto.name.Length > 100 ||
+                characterDto.title?.Length > 100 ||
+                string.IsNullOrWhiteSpace(characterDto.description) || characterDto.description.Length > 1000 ||
+                !Enum.IsDefined(rarity))
+            {
+                throw new UnsupportedCharacterException();
+            }
+
+            var icon = characterDto.images?.hoyowiki_icon;
+            var nation = characterDto.region switch
+            {
+                null or "" => Nation.Unknown,
+                "Nod-Krai" => Nation.NodKrai,
+                _ => ReadEnum<Nation>(characterDto.region)
+            };
+            return new Character(
                 characterDto.name,
-                characterDto.title,
-                (CharacterRarity)characterDto.rarity,
-                Enum.Parse<Vision>(characterDto.elementText, true),
-                Enum.Parse<WeaponType>(characterDto.weaponText, true),
-                Enum.Parse<Nation>(characterDto.region, true),
-                characterImagesDto?.hoyowiki_icon ?? string.Empty,
+                characterDto.title ?? string.Empty,
+                rarity,
+                ReadEnum<Vision>(characterDto.elementText),
+                ReadEnum<WeaponType>(characterDto.weaponText),
+                nation,
+                icon is { Length: <= 500 } && Uri.TryCreate(icon, UriKind.Absolute, out var uri) &&
+                    uri.Scheme is "https" or "http" ? icon : string.Empty,
                 characterDto.description,
                 string.Empty
             );
 
-            return character;
+        }
+
+        private static T ReadEnum<T>(string? value) where T : struct, Enum
+        {
+            if (Enum.TryParse<T>(value, ignoreCase: true, out var result) && Enum.IsDefined(result))
+            {
+                return result;
+            }
+
+            throw new UnsupportedCharacterException();
         }
 
         public async Task<Character> ImportCharacterFromExternalApiAsync(string name)
         {
             var character = await GetCharacterFromExternalApiAsync(name);
 
-            var existingCharacter = await _characterRepository.GetByNameAsync(name);
+            var existingCharacter = await _characterRepository.GetByNameAsync(character.Name);
 
             if (existingCharacter != null)
             {
