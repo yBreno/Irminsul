@@ -1,18 +1,18 @@
 import React, { useState } from "react";
-import { ArrowLeft, BookOpen, Circle, Droplets, Feather, Flame, Gem, Leaf, MapPin, Snowflake, Sparkles, Wind, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Feather, MapPin, Sparkles } from "lucide-react";
 import { nations, visions, weapons } from "./catalog";
 
-const glyphs = [Wind, Gem, Zap, Leaf, Droplets, Flame, Snowflake, Circle];
+import { visionIcons } from "./catalog-icons";
 
 function ElementTag({ vision }) {
-  const Icon = glyphs[vision];
+  const Icon = visionIcons[vision];
   return <span className="element-tag"><Icon size={15} aria-hidden="true" />{visions[vision]}</span>;
 }
 
 function Portrait({ character, eager = false }) {
   const [failedUrl, setFailedUrl] = useState("");
   if (!character.imageUrl || failedUrl === character.imageUrl) {
-    const Icon = glyphs[character.vision];
+    const Icon = visionIcons[character.vision];
     return <span className="portrait-placeholder" aria-label="Retrato indisponível"><Icon size={58} strokeWidth={1} aria-hidden="true" /></span>;
   }
   return <img src={character.imageUrl} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={() => setFailedUrl(character.imageUrl)} />;
