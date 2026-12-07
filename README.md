@@ -9,6 +9,8 @@
 ![SQL Server](https://img.shields.io/badge/SQL%20Server-Database-CC2927)
 ![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4)
 
+[![Acessar IRMINSUL](https://img.shields.io/badge/IRMINSUL-Acessar%20aplicação-2E8B57?style=for-the-badge)](https://salmon-grass-06ab73e0f.8.azurestaticapps.net/#/personagens)
+
 ## 📖 Sobre o projeto
 
 O IRMINSUL é uma aplicação web Full Stack inspirada no universo de Genshin Impact, desenvolvida para centralizar informações sobre seus personagens em uma experiência visual, intuitiva e interativa.
